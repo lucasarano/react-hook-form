@@ -12,9 +12,12 @@ export type Placement =
   | 'bottom-left'
   | 'bottom-right';
 
-export type DevToolProps<T extends FieldValues = FieldValues> = {
+export type DevToolProps<
+  T extends FieldValues = FieldValues,
+  TTransformedValues = T,
+> = {
   id?: string;
-  control?: Control<T>;
+  control?: Control<T, any, TTransformedValues>;
   placement?: Placement;
   styles?: {
     button?: React.CSSProperties;
@@ -177,11 +180,11 @@ function DevToolUI({
   );
 }
 
-export const DevTool = <T extends FieldValues>({
+export const DevTool = <T extends FieldValues, TTransformedValues = T>({
   control,
   ...props
-}: DevToolProps<T> = {}) => {
-  const methods = useFormContext<T>();
+}: DevToolProps<T, TTransformedValues> = {}) => {
+  const methods = useFormContext<T, any, TTransformedValues>();
   const formControl = control || methods?.control;
 
   if (!formControl) {
