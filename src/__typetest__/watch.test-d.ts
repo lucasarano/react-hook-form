@@ -73,6 +73,36 @@ type FormData = {
     });
   }
 
+  /** it should keep undefined in the render function parameter when compute can return undefined */ {
+    /* eslint-disable react-hooks/rules-of-hooks */
+    const { control } = useForm<FormData>();
+
+    void Watch({
+      control,
+      name: 'foe.qux',
+      compute: (val) => val.find((num) => num > 2),
+      render: (value) => {
+        type _t = Expect<Equal<typeof value, number | undefined>>;
+        return null;
+      },
+    });
+  }
+
+  /** it should keep any in the render function parameter when compute returns any */ {
+    /* eslint-disable react-hooks/rules-of-hooks */
+    const { control } = useForm<FormData>();
+
+    void Watch({
+      control,
+      name: 'foo',
+      compute: (val) => JSON.parse(val),
+      render: (value) => {
+        type _t = Expect<Equal<typeof value, any>>;
+        return null;
+      },
+    });
+  }
+
   /** it should have correct types for compute function parameter when names is passed as string */ {
     /* eslint-disable react-hooks/rules-of-hooks */
     const { control } = useForm<FormData>();
