@@ -418,6 +418,18 @@ describe('getDirtyFields', () => {
     },
   );
 
+  it.each([null, undefined])(
+    'mark every form value leaf as dirty when the default value is %s',
+    (defaultValue) => {
+      expect(
+        getDirtyFields<Record<string, unknown>>(
+          { items: defaultValue, address: defaultValue },
+          { items: [{ name: 'bill' }], address: { street: 'main' } },
+        ),
+      ).toEqual({ items: [{ name: true }], address: { street: true } });
+    },
+  );
+
   it('mark an array-valued registered field as dirty with a boolean rather than diffing elements (#13584)', () => {
     const fieldRefs = {
       fruits: { _f: { name: 'fruits', ref: {} } },

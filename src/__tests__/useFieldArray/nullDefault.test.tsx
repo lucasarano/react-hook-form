@@ -67,4 +67,93 @@ describe('useFieldArray with a null default value', () => {
     expect(snapshot.dirtyFields).toEqual({});
     expect(snapshot.values.listField).toEqual(null);
   });
+
+  it('keep dirtyFields per row when rows are added to a null default', () => {
+    let snapshot: any = {};
+    const Component = () => {
+      const { register, control, getFieldState, formState } = useForm<{
+        listField: { a: string }[] | null;
+      }>({
+        defaultValues: {
+          listField: null,
+        },
+      });
+      const { fields, append } = useFieldArray({
+        control,
+        name: 'listField',
+      });
+      snapshot = {
+        dirtyFields: formState.dirtyFields,
+        getFieldState,
+        append,
+      };
+      return (
+        <form>
+          {fields.map((field, i) => (
+            <input key={field.id} {...register(`listField.${i}.a` as const)} />
+          ))}
+        </form>
+      );
+    };
+
+    render(<Component />);
+
+    act(() => {
+      snapshot.append({ a: '' });
+    });
+
+    expect(snapshot.dirtyFields).toEqual({ listField: [{ a: true }] });
+    expect(snapshot.getFieldState('listField.0.a').isDirty).toEqual(true);
+
+    act(() => {
+      snapshot.append({ a: '' });
+    });
+
+    expect(snapshot.dirtyFields).toEqual({
+      listField: [{ a: true }, { a: true }],
+    });
+  });
+
+  it('keep rows added to a null default when values update with keepDirtyValues', () => {
+    type FormValues = { name: string; listField: { a: string }[] | null };
+    let snapshot: any = {};
+    const Component = ({ values }: { values: FormValues }) => {
+      const { register, control, getValues, formState } = useForm<FormValues>({
+        values,
+        resetOptions: { keepDirtyValues: true },
+      });
+      const { fields, append } = useFieldArray({
+        control,
+        name: 'listField',
+      });
+      // keepDirtyValues works from dirtyFields, so subscribe to it
+      snapshot = {
+        dirtyFields: formState.dirtyFields,
+        getValues,
+        append,
+      };
+      return (
+        <form>
+          {fields.map((field, i) => (
+            <input key={field.id} {...register(`listField.${i}.a` as const)} />
+          ))}
+        </form>
+      );
+    };
+
+    const { rerender } = render(
+      <Component values={{ name: 'a', listField: null }} />,
+    );
+
+    act(() => {
+      snapshot.append({ a: 'x' });
+    });
+
+    rerender(<Component values={{ name: 'b', listField: null }} />);
+
+    expect(snapshot.getValues()).toEqual({
+      name: 'b',
+      listField: [{ a: 'x' }],
+    });
+  });
 });

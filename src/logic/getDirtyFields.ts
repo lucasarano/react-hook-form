@@ -112,7 +112,7 @@ export default function getDirtyFields<T>(
       )
     ) {
       clearDirtyField(dirtyFieldsFromValues, key);
-    } else {
+    } else if (isPrimitive(dirtyFieldsFromValues[key])) {
       dirtyFieldsFromValues[key] = true;
     }
   }
