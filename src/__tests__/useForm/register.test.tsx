@@ -2714,6 +2714,84 @@ describe('register', () => {
       expect(methods!.getValues('test')).toBe(true);
     });
 
+    it.each([undefined, 'a', 'c'])(
+      'keep the picked radio as the field value with default value %s',
+      async (defaultValue) => {
+        let methods: UseFormReturn<{ test: string }>;
+
+        function App() {
+          methods = useForm<{ test: string }>({
+            defaultValues: { test: defaultValue },
+          });
+          return (
+            <>
+              <input type="radio" value="a" {...methods.register('test')} />
+              <input type="radio" value="b" {...methods.register('test')} />
+              <input type="radio" value="c" {...methods.register('test')} />
+            </>
+          );
+        }
+
+        const container = document.createElement('div');
+        container.innerHTML = renderToString(<App />);
+        document.body.appendChild(container);
+        const radios = container.querySelectorAll('input');
+        radios[1].checked = true;
+
+        await act(async () => {
+          hydrateRoot(container, <App />);
+        });
+
+        expect([...radios].map(({ checked }) => checked)).toEqual([
+          false,
+          true,
+          false,
+        ]);
+        expect(methods!.getValues('test')).toBe('b');
+        expect(methods!.getFieldState('test').isDirty).toBe(true);
+
+        container.remove();
+      },
+    );
+
+    it('still set the default value into a radio group nobody changed', async () => {
+      let methods: UseFormReturn<{ test: string; other: string }>;
+
+      function App() {
+        methods = useForm({ defaultValues: { test: 'b', other: 'a' } });
+        return (
+          <form>
+            <input type="radio" value="a" {...methods.register('test')} />
+            <input type="radio" value="b" {...methods.register('test')} />
+            <input type="radio" value="a" {...methods.register('other')} />
+            <input type="radio" value="b" {...methods.register('other')} />
+          </form>
+        );
+      }
+
+      const container = document.createElement('div');
+      container.innerHTML = renderToString(<App />);
+      document.body.appendChild(container);
+      const radios = container.querySelectorAll('input');
+      radios[3].checked = true;
+
+      await act(async () => {
+        hydrateRoot(container, <App />);
+      });
+
+      expect([...radios].map(({ checked }) => checked)).toEqual([
+        false,
+        true,
+        false,
+        true,
+      ]);
+      expect(methods!.getValues()).toEqual({ test: 'b', other: 'b' });
+      expect(methods!.getFieldState('test').isDirty).toBe(false);
+      expect(methods!.getFieldState('other').isDirty).toBe(true);
+
+      container.remove();
+    });
+
     it('keep the selected options as the field values', async () => {
       let methods: UseFormReturn<{ single: string; multiple: string[] }>;
 
